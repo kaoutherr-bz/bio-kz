@@ -1,0 +1,158 @@
+#include <stdio.h>
+#include <string.h>
+
+/* CESAR */
+void cesar_chiffrer(char msg[], int k, char res[]) {
+    int i;
+    for (i = 0; i < strlen(msg); i++) {
+        int m = msg[i] - 'A';
+        int c = (m + k) % 26;
+        res[i] = c + 'A';
+    }
+    res[i] = '\0';
+}
+
+void cesar_dechiffrer(char msg[], int k, char res[]) {
+    cesar_chiffrer(msg, 26 - k, res);
+}
+
+void force_brute(char msg[]) {
+    char res[200];
+    int k;
+    for (k = 1; k <= 25; k++) {
+        cesar_dechiffrer(msg, k, res);
+        printf("k = %d : %s\n", k, res);
+    }
+}
+
+/* SUBSTITUTION */
+void sub_chiffrer(char msg[], char cle[], char res[]) {
+    int i;
+    for (i = 0; i < strlen(msg); i++) {
+        res[i] = cle[msg[i] - 'A'];
+    }
+    res[i] = '\0';
+}
+
+void sub_dechiffrer(char msg[], char cle[], char res[]) {
+    int i, j;
+    for (i = 0; i < strlen(msg); i++) {
+        for (j = 0; j < 26; j++) {
+            if (cle[j] == msg[i]) {
+                res[i] = j + 'A';
+            }
+        }
+    }
+    res[i] = '\0';
+}
+
+/* TRANSPOSITION */
+/* rang[i] = numero de la colonne i (0 = la plus petite lettre) */
+void calculer_rang(char mot[], int rang[]) {
+    int i, j;
+    int n = strlen(mot);
+    for (i = 0; i < n; i++) {
+        rang[i] = 0;
+        for (j = 0; j < n; j++) {
+            if (mot[j] < mot[i]) rang[i]++;
+            if (mot[j] == mot[i] && j < i) rang[i]++;
+        }
+    }
+}
+
+void trans_chiffrer(char msg[], char mot[], char res[]) {
+    char texte[200];
+    int rang[50];
+    int n = strlen(mot);
+    int len, lignes, r, i, l, k = 0;
+
+    strcpy(texte, msg);
+    len = strlen(texte);
+    while (len % n != 0) {
+        texte[len] = 'X';
+        len++;
+    }
+    texte[len] = '\0';
+    lignes = len / n;
+
+    calculer_rang(mot, rang);
+
+    for (r = 0; r < n; r++) {
+        for (i = 0; i < n; i++) {
+            if (rang[i] == r) {
+                for (l = 0; l < lignes; l++) {
+                    res[k] = texte[l * n + i];
+                    k++;
+                }
+            }
+        }
+    }
+    res[k] = '\0';
+}
+
+void trans_dechiffrer(char msg[], char mot[], char res[]) {
+    int rang[50];
+    int n = strlen(mot);
+    int len = strlen(msg);
+    int lignes = len / n;
+    int r, i, l, k = 0;
+
+    calculer_rang(mot, rang);
+
+    for (r = 0; r < n; r++) {
+        for (i = 0; i < n; i++) {
+            if (rang[i] == r) {
+                for (l = 0; l < lignes; l++) {
+                    res[l * n + i] = msg[k];
+                    k++;
+                }
+            }
+        }
+    }
+    res[len] = '\0';
+}
+
+/* MAIN */
+int main() {
+    char msg[200], cle[200], res[200];
+    int choix, k;
+
+    printf("1 = Cesar chiffrer\n");
+    printf("2 = Cesar dechiffrer\n");
+    printf("3 = Force brute Cesar\n");
+    printf("4 = Substitution chiffrer\n");
+    printf("5 = Substitution dechiffrer\n");
+    printf("6 = Transposition chiffrer\n");
+    printf("7 = Transposition dechiffrer\n");
+    printf("Choix : ");
+    scanf("%d", &choix);
+
+    printf("Message (majuscules sans espaces) : ");
+    scanf("%s", msg);
+
+    if (choix == 1 || choix == 2) {
+        printf("k : ");
+        scanf("%d", &k);
+        if (choix == 1) cesar_chiffrer(msg, k, res);
+        else cesar_dechiffrer(msg, k, res);
+        printf("Resultat : %s\n", res);
+    }
+    if (choix == 3) {
+        force_brute(msg);
+    }
+    if (choix == 4 || choix == 5) {
+        printf("Cle (26 lettres) : ");
+        scanf("%s", cle);
+        if (choix == 4) sub_chiffrer(msg, cle, res);
+        else sub_dechiffrer(msg, cle, res);
+        printf("Resultat : %s\n", res);
+    }
+    if (choix == 6 || choix == 7) {
+        printf("Mot-cle : ");
+        scanf("%s", cle);
+        if (choix == 6) trans_chiffrer(msg, cle, res);
+        else trans_dechiffrer(msg, cle, res);
+        printf("Resultat : %s\n", res);
+    }
+    return 0;
+}
