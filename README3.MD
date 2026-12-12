@@ -1,130 +1,50 @@
-# TP3 · Chiffrement RSA
+# RSA en C (version pédagogique)
 
-Programme en C qui simule un échange chiffré par RSA entre deux
-personnes : Sara envoie un message à Lina en utilisant la clé
-publique de Lina, et Lina le déchiffre avec sa clé privée.
+Programme en C qui montre l'algorithme RSA étape par étape, avec tous les calculs affichés. Il reprend les fonctions de l'interface CryptoBox.
 
-## Compilation
+## Fonctions du menu
+
+| Choix | Action |
+|-------|--------|
+| 1 | Générer une paire de clés à partir de `p`, `q` et `e` : `n = p × q`, `φ(n) = (p−1)(q−1)`, `d = e⁻¹ mod φ(n)` (Euclide étendu), avec vérification `e × d mod φ(n) = 1` |
+| 2 | Chiffrer un message avec la clé publique `(e, n)` : `c = m^e mod n` |
+| 3 | Déchiffrer des nombres avec la clé privée `(d, n)` : `m = c^d mod n` |
+| 4 | Déchiffrer avec `e` et `n` : `d` est calculé automatiquement en factorisant `n` |
+| 5 | Détecter la clé privée à partir de la clé publique `(e, n)` : division d'essai, `p`, `q`, `φ(n)`, `d` |
+| 6 | Changer le codage des lettres |
+| 0 | Quitter |
+
+L'exponentiation modulaire utilise la méthode *square-and-multiply*. L'option `-v` affiche le détail de chaque bit.
+
+## Codage des lettres
+
+- **Texte (code ASCII)** : chaque caractère est chiffré par son code (A = 65). Il faut `n ≥ 256`.
+- **Lettres A = 0 … Z = 25** : utile pour les exercices de cours. Il faut `n ≥ 27`. Les caractères qui ne sont pas des lettres sont ignorés.
+- **Lettres A = 1 … Z = 26** : même principe avec A = 1.
+
+## Compiler et lancer
 
 ```bash
-gcc -Wall -Wextra -o tp3 tp3.c
+gcc -std=c99 -Wall -Wextra -o rsa rsa.c
+./rsa        # calculs résumés
+./rsa -v     # détail de l'exponentiation modulaire
 ```
 
-## Lancement
+Sans installer de compilateur, on peut coller `rsa.c` dans un compilateur en ligne (par exemple OnlineGDB ou Programiz).
 
-```bash
-./tp3
-```
+## Exemple
 
-Un mode détaillé, qui affiche le calcul de l'exponentiation modulaire
-bit à bit (exposant en binaire, carré et multiplication à chaque
-étape), est disponible avec l'option `-v` :
+Clé publique `(e = 13, n = 473)`, avec `n = 11 × 43` :
 
-```bash
-./tp3 -v
-```
+1. Choix `6`, puis `2` (lettres A = 0).
+2. Choix `2` (chiffrer) avec `e = 13`, `n = 473` et le message `GESTE` : on obtient `436 97 244 149 97`.
+3. Choix `4` (déchiffrer avec `e` et `n`) avec les mêmes nombres : le programme trouve `d = 97` et retrouve `6 4 18 19 4`, soit `GESTE`.
 
-Le programme demande, dans l'ordre :
+Attention : déchiffrer avec `d = 13` (la valeur de `e`) donne un résultat faux. Le déchiffrement demande toujours `d`, qui est ici l'inverse de 13 modulo 420.
 
-1. **`p`** et **`q`** : deux nombres premiers distincts, inférieurs à
-   65536 (ce sont les clés de Lina, la destinataire).
-2. **`e`** : l'exposant public, tel que `3 <= e < phi(n)` et
-   `pgcd(e, phi(n)) = 1`.
-3. **Le message** de Sara (une chaîne de caractères).
+## Limites
 
-Le programme vérifie la validité de `p`, `q` et `e` (primalité,
-`p != q`, taille de `n`, condition sur `e`) et s'arrête avec un message
-d'erreur explicite si une condition n'est pas respectée.
-
-Exemple d'exécution :
-
-```
-=== RSA : Sara envoie un message chiffre a Lina ===
-
-Cles de Lina (la destinataire)
-  p (nombre premier) : 61
-  q (nombre premier) : 53
-  e (exposant public) : 17
-
---- Generation des cles ---
-n = p x q = 61 x 53 = 3233
-phi(n) = (p-1)(q-1) = 60 x 52 = 3120
-pgcd(e, phi(n)) = 1  (ok)
-d = e^-1 mod phi(n) = 2753   (verif : 17 x 2753 mod 3120 = 1)
-Cle publique de Lina : (e = 17, n = 3233)
-Cle privee de Lina   : (d = 2753, n = 3233)
-
-Message de Sara : HI
-
---- Chiffrement (cle publique de Lina) : c = m^e mod n ---
-  'H' : m =  72   c = 72^17 mod 3233 = 2369
-  'I' : m =  73   c = 73^17 mod 3233 = 2976
-
-Sur le reseau (ce que voit un espion) :
-  2369 2976
-
---- Dechiffrement (cle privee de Lina) : m = c^d mod n ---
-  c = 2369 : m = 2369^2753 mod 3233 = 72 -> 'H'
-  c = 2976 : m = 2976^2753 mod 3233 = 73 -> 'I'
-
-Lina lit : HI
-Verification : message retrouve.
-```
-
-## Méthode
-
-### Génération des clés
-
-- `n = p * q`
-- `phi(n) = (p - 1) * (q - 1)`
-- `e` est choisi (ou saisi) tel que `pgcd(e, phi(n)) = 1`.
-- `d` est l'inverse de `e` modulo `phi(n)` (`e * d ≡ 1 (mod phi(n))`),
-  calculé avec l'**algorithme d'Euclide étendu** (`egcd`), qui trouve
-  des entiers `x` et `y` tels que `e*x + phi(n)*y = pgcd(e, phi(n))`.
-  Comme `pgcd(e, phi(n)) = 1`, `x` est l'inverse de `e` modulo
-  `phi(n)` (ramené dans `[0, phi(n)[`).
-- La **clé publique** est `(e, n)` : tout le monde peut l'utiliser pour
-  chiffrer un message à destination de Lina.
-- La **clé privée** est `(d, n)` : elle seule permet de déchiffrer, et
-  Lina ne doit jamais la révéler.
-
-### Chiffrement / déchiffrement
-
-Chaque caractère du message est converti en son code ASCII `m`, puis :
-
-```
-chiffrement   : c = m^e mod n
-dechiffrement : m = c^d mod n
-```
-
-Le calcul `x^y mod n` est fait avec l'**exponentiation rapide**
-(`mod_pow`, exponentiation par carrés successifs) : l'exposant est
-parcouru bit par bit (du moins significatif au plus significatif), la
-base est élevée au carré à chaque étape, et on multiplie le résultat
-par la base courante seulement quand le bit vaut 1. Cela évite de
-calculer `m^e` directement, ce qui serait bien trop grand, et reste
-rapide même pour de grands exposants. Avec l'option `-v`, chaque étape
-de ce calcul est affichée (exposant en binaire, bit traité, mise à
-jour du résultat et de la base).
-
-### Pourquoi c'est sûr (dans l'idée)
-
-Un espion qui intercepte les nombres chiffrés et connaît la clé
-publique `(e, n)` ne peut pas retrouver facilement `d` : il lui
-faudrait factoriser `n` en `p * q` pour reconstruire `phi(n)`, ce qui
-est très difficile quand `p` et `q` sont de grands nombres premiers.
-Dans ce TP, `p` et `q` sont volontairement petits (< 65536) pour que
-les calculs restent rapides et compréhensibles, mais cela rend aussi
-`n` facile à factoriser : c'est exactement le principe utilisé dans le
-challenge « casser RSA » avec la clé publique seule.
-
-## Limites connues
-
-- `p`, `q` et les calculs intermédiaires utilisent des entiers 64 bits
-  (`unsigned long long`) ; `p` et `q` sont donc limités à 65535 pour
-  éviter tout dépassement de capacité lors du calcul de `n * n` dans
-  `mod_pow`.
-- Le message est limité à 255 caractères (`char msg[256]`).
-- Chaque caractère est chiffré indépendamment (pas de bloc, pas de
-  padding) : c'est une version pédagogique de RSA, pas une
-  implémentation sûre pour un usage réel.
+- Génération de clés : `p` et `q` doivent être premiers et inférieurs à 65536.
+- Dans toutes les actions, `n` doit rester inférieur à 2^32 pour que les produits tiennent dans 64 bits.
+- La détection de clé par division d'essai ne marche que pour de petits `n`. Avec des clés de 2048 bits, elle est hors de portée, et c'est ce qui fait la sécurité de RSA.
+- C'est une démonstration pédagogique, **pas un chiffrement sûr** : de petits nombres et un chiffrement caractère par caractère se cassent facilement. En pratique, on utilise des clés de 2048 bits, du padding OAEP et du chiffrement hybride RSA + AES.
